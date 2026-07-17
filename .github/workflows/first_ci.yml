@@ -18,14 +18,30 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Test with pytest
+      - name: Phase 1 Test
         shell: bash -el {0}
         run: |
-          PERCENT=$(( RANDOM % 101 ))
-          mkdir aloha
-          echo "${PERCENT}" > aloha/coverage.txt
+          pytest -k "test_addition" --cov=. --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?       
+          if [ -n "${TEST_EXIT_CODE:-}" ]; then exit $TEST_EXIT_CODE; fi
+
+      - name: Phase 2 Test
+        shell: bash -el {0}
+        run: |
+          pytest -k "test_subtraction" --cov=. --cov-append --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?       
+          if [ -n "${TEST_EXIT_CODE:-}" ]; then exit $TEST_EXIT_CODE; fi
+            # (Optional) Print coverage percentage
+
+      - name: Extract coverage %
+        shell: bash -el {0}
+        run: |
+          cd aloha
+          LINE_RATE=$(grep -oP 'line-rate="\K[0-9]+(\.[0-9]+)?' coverage.xml | head -n1 || echo 0)
+          PERCENT=$(awk "BEGIN{printf \"%d\", ($LINE_RATE*100)+0.5}")
+          echo "coverage=${PERCENT}"
+
+      # Save coverage report as artifact
       - name: Upload Coverage XML
         uses: actions/upload-artifact@v4
         with:
-          name: code-coverage-report
-          path: aloha/coverage.txt
+          name: coverage
+          path: aloha/coverage.xml

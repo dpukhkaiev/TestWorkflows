@@ -33,8 +33,12 @@ jobs:
       - name: Extract coverage %
         shell: bash -l {0}
         run: |
-          PERCENT=$(cat coverage.txt)
-          echo "coverage=${PERCENT}"
+          cd aloha
+          test -f coverage.xml
+          
+          LINE_RATE=$(grep -oP 'line-rate="\K[0-9]+(\.[0-9]+)?' coverage.xml | head -n1 || echo 0)
+          PERCENT=$(awk "BEGIN{printf \"%d\", ($LINE_RATE*100)+0.5}")
+          echo "Extracted coverage is: ${PERCENT}%"
           mkdir -p badge-data
 
           # Choose color based on percentage

@@ -18,14 +18,47 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Test with pytest
+      # Setup Python
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: 3.12
+      # Set up Miniconda
+      - name: Set up Miniconda
+        uses: conda-incubator/setup-miniconda@v2
+        with:
+          activate-environment: test-261
+          environment-file: ./environment.yml
+          python-version: 3.12
+          miniconda-version: "latest"
+          auto-update-conda: true
+          auto-activate-base: false
+
+      - name: Phase 1 Test
         shell: bash -el {0}
         run: |
-          PERCENT=$(( RANDOM % 101 ))
+          PYTHONPATH=. pytest --ignore=test/suite2 --cov=. --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?       
+          if [ -n "${TEST_EXIT_CODE:-}" ]; then exit $TEST_EXIT_CODE; fi
+
+      - name: Phase 2 Test
+        shell: bash -el {0}
+        run: |
+          PYTHONPATH=. pytest test/suite2 --cov=. --cov-append --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?       
+          if [ -n "${TEST_EXIT_CODE:-}" ]; then exit $TEST_EXIT_CODE; fi
+            # (Optional) Print coverage percentage
+
+      - name: Extract coverage %
+        shell: bash -el {0}
+        run: |
           mkdir aloha
-          echo "${PERCENT}" > aloha/coverage.txt
+          cd aloha
+          LINE_RATE=$(grep -oP 'line-rate="\K[0-9]+(\.[0-9]+)?' coverage.xml | head -n1 || echo 0)
+          PERCENT=$(awk "BEGIN{printf \"%d\", ($LINE_RATE*100)+0.5}")
+          echo "coverage=${PERCENT}"
+
+      # Save coverage report as artifact
       - name: Upload Coverage XML
         uses: actions/upload-artifact@v4
         with:
-          name: code-coverage-report
-          path: aloha/coverage.txt
+          name: coverage
+          path: aloha/coverage.xml

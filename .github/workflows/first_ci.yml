@@ -18,16 +18,32 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      # Setup Python
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: 3.12
+      # Set up Miniconda
+      - name: Set up Miniconda
+        uses: conda-incubator/setup-miniconda@v2
+        with:
+          activate-environment: test-261
+          environment-file: ./environment.yml
+          python-version: 3.12
+          miniconda-version: "latest"
+          auto-update-conda: true
+          auto-activate-base: false
+
       - name: Phase 1 Test
         shell: bash -el {0}
         run: |
-          pytest -k "test_addition" --cov=. --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?       
+          pytest --ignore=test/suite2 --cov=. --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?       
           if [ -n "${TEST_EXIT_CODE:-}" ]; then exit $TEST_EXIT_CODE; fi
 
       - name: Phase 2 Test
         shell: bash -el {0}
         run: |
-          pytest -k "test_subtraction" --cov=. --cov-append --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?       
+          pytest test/suite2 --cov=. --cov-append --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?       
           if [ -n "${TEST_EXIT_CODE:-}" ]; then exit $TEST_EXIT_CODE; fi
             # (Optional) Print coverage percentage
 

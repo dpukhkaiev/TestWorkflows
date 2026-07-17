@@ -37,13 +37,13 @@ jobs:
       - name: Phase 1 Test
         shell: bash -el {0}
         run: |
-          pytest --ignore=test/suite2 --cov=. --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?       
+          PYTHONPATH=. pytest --ignore=test/suite2 --cov=. --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?       
           if [ -n "${TEST_EXIT_CODE:-}" ]; then exit $TEST_EXIT_CODE; fi
 
       - name: Phase 2 Test
         shell: bash -el {0}
         run: |
-          pytest test/suite2 --cov=. --cov-append --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?       
+          PYTHONPATH=. pytest test/suite2 --cov=. --cov-append --cov-report=xml:coverage.xml --cov-report=term || TEST_EXIT_CODE=$?       
           if [ -n "${TEST_EXIT_CODE:-}" ]; then exit $TEST_EXIT_CODE; fi
             # (Optional) Print coverage percentage
 
